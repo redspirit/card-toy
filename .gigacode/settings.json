@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(which *)",
+      "Bash(arduino-cli *)"
+    ]
+  },
+  "$version": 4
+}

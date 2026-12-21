@@ -1,0 +1,28 @@
+#pragma once
+
+// ============================================================
+// RFID RC522 — GPIO
+// ============================================================
+
+#define RST_PIN  2
+#define SS_PIN   5
+
+#define SPI_SCK  6
+#define SPI_MISO 1
+#define SPI_MOSI 7
+
+// ============================================================
+// MAX98357A / I2S — GPIO
+// ============================================================
+
+#define I2S_DOUT 40
+#define I2S_BCLK 41
+#define I2S_LRC  42
+
+// ============================================================
+// Настройки
+// ============================================================
+
+constexpr float AUDIO_GAIN        = 0.5f;
+constexpr unsigned long RFID_DEBOUNCE_MS  = 3000;
+constexpr unsigned long MP3_WATCHDOG_MS   = 60000; // 60 сек
