@@ -90,19 +90,11 @@ void handleRFID() {
         Serial.printf("Mapping index: %u\n",
                       static_cast<unsigned>(mappingIndex));
 
-        startPlaylist(
-            mapping->playlist,
-            mapping->playlistSize,
-            "known tag"
-        );
+        addPlayingFile(mapping->soundFile);
     } else {
         Serial.println("Unknown tag detected");
 
-        startPlaylist(
-            UNKNOWN_PLAYLIST,
-            sizeof(UNKNOWN_PLAYLIST) / sizeof(UNKNOWN_PLAYLIST[0]),
-            "unknown tag"
-        );
+        addPlayingFile(UNKNOWN_SOUND);
     }
 
     // Ставим debounce-флаг, чтобы не прочитать ту же карту повторно.

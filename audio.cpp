@@ -1,6 +1,7 @@
 #include "audio.h"
 #include "sounds.h"
 #include <LittleFS.h>
+#include <string.h>
 
 // ============================================================
 // Аудио-объекты (определяются здесь, заголовочный файл — extern)
@@ -11,14 +12,20 @@ AudioFileSourceID3 *audioID3Obj = nullptr;
 AudioGeneratorMP3 mp3Obj;
 AudioOutputI2S audioOutputObj;
 
-AppState appState = AppState::WAITING_FOR_TAG;
-bool audioPipeOpen = false;
-unsigned long audioStartTime = 0;
+bool isSoundPlaying = false;
 
-// Текущий плейлист и индекс воспроизводимого файла.
-static const char *const *activePlaylist = nullptr;
-static size_t activePlaylistSize = 0;
-static size_t activeTrackIndex = 0;
+// Кольцевая очередь хранит копии путей, поэтому вызывающий код может
+// передавать в addPlayingFile() и временные строки.
+static constexpr size_t AUDIO_QUEUE_CAPACITY = 32;
+static constexpr size_t AUDIO_PATH_MAX_LENGTH = 96;
+static char audioQueue[AUDIO_QUEUE_CAPACITY][AUDIO_PATH_MAX_LENGTH];
+static size_t audioQueueHead = 0;
+static size_t audioQueueCount = 0;
+static unsigned long audioStartTime = 0;
+static bool audioPipeOpen = false;
+
+static bool startAudioFile(const char *filename);
+static bool startNextQueuedFile();
 
 // ============================================================
 // Audio helpers
@@ -36,9 +43,10 @@ void stopAudio() {
     audioID3Obj = nullptr;
 
     audioFileObj.close();
+    isSoundPlaying = false;
 }
 
-bool startAudioFile(const char *filename) {
+static bool startAudioFile(const char *filename) {
     stopAudio();
 
     Serial.printf("Opening audio: %s\n", filename);
@@ -65,61 +73,55 @@ bool startAudioFile(const char *filename) {
     return true;
 }
 
-bool startNextTrack() {
-    while (activeTrackIndex < activePlaylistSize) {
-        const char *filename = activePlaylist[activeTrackIndex];
+static bool startNextQueuedFile() {
+    while (audioQueueCount > 0) {
+        const char *filename = audioQueue[audioQueueHead];
+        audioQueueHead = (audioQueueHead + 1) % AUDIO_QUEUE_CAPACITY;
+        audioQueueCount--;
 
         if (startAudioFile(filename)) {
+            isSoundPlaying = true;
             return true;
         }
 
-        Serial.printf("Skipping audio file: %s\n", filename);
-        activeTrackIndex++;
+        Serial.printf("Skipping queued audio file: %s\n", filename);
     }
 
+    isSoundPlaying = false;
     return false;
 }
 
-void finishPlaylist() {
-    stopAudio();
-
-    activePlaylist = nullptr;
-    activePlaylistSize = 0;
-    activeTrackIndex = 0;
-
-    appState = AppState::WAITING_FOR_TAG;
-    Serial.println("Playlist finished. Waiting for RFID tag...");
-}
-
-void startPlaylist(
-    const char *const *playlist,
-    size_t playlistSize,
-    const char *description
-) {
-    stopAudio();
-
-    activePlaylist = playlist;
-    activePlaylistSize = playlistSize;
-    activeTrackIndex = 0;
-    appState = AppState::PLAYING_AUDIO;
-
-    Serial.printf("Starting playlist: %s (%u file(s))\n",
-                  description,
-                  static_cast<unsigned>(playlistSize));
-
-    if (!startNextTrack()) {
-        Serial.println("ERROR: No playable files in playlist");
-        finishPlaylist();
+bool addPlayingFile(const char *fileName) {
+    if (fileName == nullptr || fileName[0] == '\0') {
+        Serial.println("ERROR: Cannot queue an empty audio filename");
+        return false;
     }
+
+    if (audioQueueCount >= AUDIO_QUEUE_CAPACITY) {
+        Serial.printf("ERROR: Audio queue full, cannot add: %s\n", fileName);
+        return false;
+    }
+
+    const size_t pathLength = strlen(fileName);
+    if (pathLength >= AUDIO_PATH_MAX_LENGTH) {
+        Serial.printf("ERROR: Audio filename is too long: %s\n", fileName);
+        return false;
+    }
+
+    const size_t tail = (audioQueueHead + audioQueueCount) % AUDIO_QUEUE_CAPACITY;
+    memcpy(audioQueue[tail], fileName, pathLength + 1);
+    audioQueueCount++;
+    Serial.printf("Queued audio: %s\n", fileName);
+
+    if (!isSoundPlaying) {
+        startNextQueuedFile();
+    }
+
+    return true;
 }
 
 void updateAudio() {
-    if (appState != AppState::STARTUP_SOUND &&
-        appState != AppState::PLAYING_AUDIO) {
-        return;
-    }
-
-    if (!audioPipeOpen) {
+    if (!isSoundPlaying || !audioPipeOpen) {
         return;
     }
 
@@ -130,20 +132,7 @@ void updateAudio() {
         Serial.println("MP3 watchdog: track stalled");
 
         stopAudio();
-
-        if (appState == AppState::STARTUP_SOUND) {
-            appState = AppState::WAITING_FOR_TAG;
-            Serial.println("Startup sound finished (watchdog)");
-            Serial.println("Waiting for RFID tag...");
-            return;
-        }
-
-        activeTrackIndex++;
-
-        if (!startNextTrack()) {
-            finishPlaylist();
-        }
-
+        startNextQueuedFile();
         return;
     }
 
@@ -155,37 +144,5 @@ void updateAudio() {
     Serial.println("Audio track finished");
 
     stopAudio();
-
-    // Особая обработка стартовой мелодии.
-    if (appState == AppState::STARTUP_SOUND) {
-        appState = AppState::WAITING_FOR_TAG;
-
-        Serial.println("Startup sound finished");
-        Serial.println("Waiting for RFID tag...");
-        return;
-    }
-
-    // Обычное воспроизведение плейлиста.
-    activeTrackIndex++;
-
-    if (!startNextTrack()) {
-        finishPlaylist();
-    }
-}
-
-bool startStartupSound() {
-    activePlaylist = nullptr;
-    activePlaylistSize = 0;
-    activeTrackIndex = 0;
-
-    appState = AppState::STARTUP_SOUND;
-
-    if (!startAudioFile("/sounds/start.mp3")) {
-        Serial.println("WARNING: Startup sound failed");
-        appState = AppState::WAITING_FOR_TAG;
-        return false;
-    }
-
-    Serial.println("Playing startup sound");
-    return true;
+    startNextQueuedFile();
 }

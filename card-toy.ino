@@ -5,19 +5,36 @@
 #include "sounds.h"
 #include "rfid.h"
 #include "audio.h"
+#include "game_mode.h"
 
 // ============================================================
 // Глобальное состояние
 // ============================================================
 
 bool systemReady = false;
+GameMode gameMode = GameMode::TRAINING;
 
 static bool buttonLastReading = HIGH;
 static bool buttonStableState = HIGH;
 static unsigned long buttonLastChangeTime = 0;
 
 void onButtonReleased() {
-    Serial.println("Button released: change game mode");
+    if (!systemReady) {
+        return;
+    }
+
+    gameMode = (gameMode == GameMode::TRAINING)
+        ? GameMode::EXAM
+        : GameMode::TRAINING;
+
+    const bool isTraining = gameMode == GameMode::TRAINING;
+    const char *modeName = isTraining ? "Training" : "Exam";
+    const char *introFile = isTraining
+        ? "/voice/start_mode_1.mp3"
+        : "/voice/start_mode_2.mp3";
+
+    Serial.printf("Game mode changed: %s\n", modeName);
+    addPlayingFile(introFile);
 }
 
 void handleButton() {
@@ -44,7 +61,6 @@ void handleButton() {
 // ============================================================
 
 void setup() {
-    appState = AppState::STARTUP_SOUND;
     Serial.begin(115200);
     delay(500);
 
@@ -75,11 +91,10 @@ void setup() {
     Serial.printf("Free: %u bytes\n",
                   LittleFS.totalBytes() - LittleFS.usedBytes());
 
-    if (!LittleFS.exists("/sounds/unknown.mp3")) {
-        Serial.println("WARNING: /sounds/unknown.mp3 not found");
-    }
-
-    startStartupSound();
+    // По умолчанию запускаемся в режиме обучения.
+    Serial.println("Game mode: Training");
+    addPlayingFile("/sounds/start.mp3");
+    addPlayingFile("/voice/start_mode_1.mp3");
 
     systemReady = true;
 
@@ -97,22 +112,12 @@ void loop() {
         return;
     }
 
-    switch (appState) {
-
-        case AppState::STARTUP_SOUND:
-            // Стартовая мелодия. RFID пока не опрашиваем.
-            updateAudio();
-            break;
-
-        case AppState::WAITING_FOR_TAG:
-            // Ожидаем RFID-метку.
-            handleRFID();
-            break;
-
-        case AppState::PLAYING_AUDIO:
-            // Воспроизводим плейлист.
-            updateAudio();
-            break;
+    if (isSoundPlaying) {
+        // Пока воспроизводится звук, RFID не опрашиваем.
+        updateAudio();
+    } else if (gameMode == GameMode::TRAINING) {
+        // В экзаменационном режиме чтение меток пока не реализовано.
+        handleRFID();
     }
 
     delay(10);
