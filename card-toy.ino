@@ -17,6 +17,7 @@ bool systemReady = false;
 // ============================================================
 
 void setup() {
+    appState = AppState::STARTUP_SOUND;
     Serial.begin(115200);
     delay(500);
 
@@ -46,9 +47,11 @@ void setup() {
         Serial.println("WARNING: /sounds/unknown.mp3 not found");
     }
 
+    startStartupSound();
+
     systemReady = true;
 
-    Serial.println("Waiting for RFID tag...");
+    Serial.println("System initialized");
 }
 
 // ============================================================
@@ -61,17 +64,22 @@ void loop() {
     }
 
     switch (appState) {
+
+        case AppState::STARTUP_SOUND:
+            // Стартовая мелодия. RFID пока не опрашиваем.
+            updateAudio();
+            break;
+
         case AppState::WAITING_FOR_TAG:
-            // В этом состоянии только ожидаем NFC-метку.
+            // Ожидаем RFID-метку.
             handleRFID();
             break;
 
         case AppState::PLAYING_AUDIO:
-            // Во время воспроизведения RFID не опрашиваем.
+            // Воспроизводим плейлист.
             updateAudio();
             break;
     }
 
-    // yield() + пауза для ESP32 HW watchdog и BT/WiFi стека на Core 0.
     delay(10);
 }

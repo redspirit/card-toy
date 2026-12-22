@@ -48,8 +48,6 @@ bool startAudioFile(const char *filename) {
         return false;
     }
 
-    Serial.printf("Audio file size: %u bytes\n", audioFileObj.getSize());
-
     audioID3Obj = new AudioFileSourceID3(&audioFileObj);
 
     audioOutputObj.SetPinout(I2S_BCLK, I2S_LRC, I2S_DOUT);
@@ -116,7 +114,8 @@ void startPlaylist(
 }
 
 void updateAudio() {
-    if (appState != AppState::PLAYING_AUDIO) {
+    if (appState != AppState::STARTUP_SOUND &&
+        appState != AppState::PLAYING_AUDIO) {
         return;
     }
 
@@ -124,30 +123,69 @@ void updateAudio() {
         return;
     }
 
-    // MP3 watchdog — если декодер "завис" без прогресса > 60 сек,
-    // принудительно переходим к следующему треку.
+    // MP3 watchdog.
     if (mp3Obj.isRunning() &&
         (millis() - audioStartTime) > MP3_WATCHDOG_MS) {
-        Serial.println("MP3 watchdog: track stalled, skipping");
+
+        Serial.println("MP3 watchdog: track stalled");
+
         stopAudio();
+
+        if (appState == AppState::STARTUP_SOUND) {
+            appState = AppState::WAITING_FOR_TAG;
+            Serial.println("Startup sound finished (watchdog)");
+            Serial.println("Waiting for RFID tag...");
+            return;
+        }
+
         activeTrackIndex++;
+
         if (!startNextTrack()) {
             finishPlaylist();
         }
+
         return;
     }
 
-    // true — декодер ещё воспроизводит текущий файл.
+    // Обслуживаем декодер. Пока он работает, выходим.
     if (mp3Obj.loop()) {
         return;
     }
 
     Serial.println("Audio track finished");
+
     stopAudio();
+
+    // Особая обработка стартовой мелодии.
+    if (appState == AppState::STARTUP_SOUND) {
+        appState = AppState::WAITING_FOR_TAG;
+
+        Serial.println("Startup sound finished");
+        Serial.println("Waiting for RFID tag...");
+        return;
+    }
+
+    // Обычное воспроизведение плейлиста.
     activeTrackIndex++;
 
-    // Текущий файл закончился: запускаем следующий.
     if (!startNextTrack()) {
         finishPlaylist();
     }
+}
+
+bool startStartupSound() {
+    activePlaylist = nullptr;
+    activePlaylistSize = 0;
+    activeTrackIndex = 0;
+
+    appState = AppState::STARTUP_SOUND;
+
+    if (!startAudioFile("/sounds/start.mp3")) {
+        Serial.println("WARNING: Startup sound failed");
+        appState = AppState::WAITING_FOR_TAG;
+        return false;
+    }
+
+    Serial.println("Playing startup sound");
+    return true;
 }

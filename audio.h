@@ -13,7 +13,8 @@
 
 enum class AppState : uint8_t {
     WAITING_FOR_TAG,
-    PLAYING_AUDIO
+    PLAYING_AUDIO,
+    STARTUP_SOUND
 };
 
 // Текущее состояние приложения (определяется в audio.cpp).
@@ -57,3 +58,5 @@ void startPlaylist(
 
 // Обновление состояния декодера: обработка окончания трека, watchdog.
 void updateAudio();
+
+bool startStartupSound();
