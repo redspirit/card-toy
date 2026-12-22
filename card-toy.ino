@@ -2,10 +2,10 @@
 #include <LittleFS.h>
 
 #include "config.h"
-#include "sounds.h"
-#include "rfid.h"
 #include "audio.h"
+#include "game1.h"
 #include "game_mode.h"
+#include "rfid.h"
 
 // ============================================================
 // Глобальное состояние
@@ -76,8 +76,7 @@ void setup() {
 
     // RFID — SPI с кастомными пинами (не пины по умолчанию 18/19/23).
     SPI.begin(SPI_SCK, SPI_MISO, SPI_MOSI, SS_PIN);
-    rfid.PCD_Init();
-    Serial.println("RC522 initialized");
+    initRFID();
 
     // LittleFS
     if (!LittleFS.begin(false)) {
@@ -113,11 +112,9 @@ void loop() {
     }
 
     if (isSoundPlaying) {
-        // Пока воспроизводится звук, RFID не опрашиваем.
         updateAudio();
     } else if (gameMode == GameMode::TRAINING) {
-        // В экзаменационном режиме чтение меток пока не реализовано.
-        handleRFID();
+        updateGame1();
     }
 
     delay(10);

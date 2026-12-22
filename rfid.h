@@ -1,10 +1,15 @@
 #pragma once
 
 #include <MFRC522.h>
-#include "config.h"
-#include "sounds.h"
 
-extern MFRC522 rfid;
+// Инициализация общего RFID-ридера (SPI.begin() вызывается отдельно).
+void initRFID();
 
-// Обработка RFID: если новая карта найдена — запускает плейлист.
-void handleRFID();
+// Неблокирующее чтение UID. Возвращает true для новой карты после debounce.
+bool readRFIDTag(MFRC522::Uid &uid);
+
+// Завершает обмен с текущей картой после обработки UID.
+void finishRFIDTag();
+
+// Печать UID в шестнадцатеричном формате.
+void printRFIDUid(const MFRC522::Uid &uid);
