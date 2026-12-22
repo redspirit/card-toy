@@ -12,6 +12,33 @@
 
 bool systemReady = false;
 
+static bool buttonLastReading = HIGH;
+static bool buttonStableState = HIGH;
+static unsigned long buttonLastChangeTime = 0;
+
+void onButtonReleased() {
+    Serial.println("Button released: change game mode");
+}
+
+void handleButton() {
+    const bool reading = digitalRead(BUTTON_PIN);
+
+    if (reading != buttonLastReading) {
+        buttonLastChangeTime = millis();
+        buttonLastReading = reading;
+    }
+
+    if (millis() - buttonLastChangeTime >= BUTTON_DEBOUNCE_MS &&
+        reading != buttonStableState) {
+        buttonStableState = reading;
+
+        // При INPUT_PULLUP нажатие дает LOW, отпускание — HIGH.
+        if (buttonStableState == HIGH) {
+            onButtonReleased();
+        }
+    }
+}
+
 // ============================================================
 // Setup
 // ============================================================
@@ -25,6 +52,11 @@ void setup() {
     Serial.println("================================");
     Serial.println("ESP32 RFID Audio Toy");
     Serial.println("================================");
+
+    pinMode(BUTTON_PIN, INPUT_PULLUP);
+    buttonLastReading = digitalRead(BUTTON_PIN);
+    buttonStableState = buttonLastReading;
+    buttonLastChangeTime = millis();
 
     // RFID — SPI с кастомными пинами (не пины по умолчанию 18/19/23).
     SPI.begin(SPI_SCK, SPI_MISO, SPI_MOSI, SS_PIN);
@@ -59,6 +91,8 @@ void setup() {
 // ============================================================
 
 void loop() {
+    handleButton();
+
     if (!systemReady) {
         return;
     }

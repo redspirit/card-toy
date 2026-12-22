@@ -11,6 +11,9 @@
 #define SPI_MISO 1
 #define SPI_MOSI 7
 
+// Кнопка подключена между GPIO и GND.
+#define BUTTON_PIN 4
+
 // ============================================================
 // MAX98357A / I2S — GPIO
 // ============================================================
@@ -24,5 +27,6 @@
 // ============================================================
 
 constexpr float AUDIO_GAIN        = 0.5f;
+constexpr unsigned long BUTTON_DEBOUNCE_MS = 30;
 constexpr unsigned long RFID_DEBOUNCE_MS  = 1000;
 constexpr unsigned long MP3_WATCHDOG_MS   = 60000; // 60 сек
