@@ -7,10 +7,13 @@
 #include "rfid.h"
 
 static const TagMapping *findTagMapping(const uint8_t *uid, size_t uidSize) {
+    if (uidSize != RFID_UID_SIZE) {
+        return nullptr;
+    }
+
     for (size_t i = 0; i < TAG_MAPPINGS_COUNT; i++) {
         const TagMapping &mapping = TAG_MAPPINGS[i];
-        if (uidSize == mapping.uidSize &&
-            memcmp(uid, mapping.uid, mapping.uidSize) == 0) {
+        if (memcmp(uid, mapping.uid, RFID_UID_SIZE) == 0) {
             return &mapping;
         }
     }

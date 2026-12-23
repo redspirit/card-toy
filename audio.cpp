@@ -45,6 +45,12 @@ void stopAudio() {
     isSoundPlaying = false;
 }
 
+void stopAudioQueue() {
+    stopAudio();
+    audioQueueHead = 0;
+    audioQueueCount = 0;
+}
+
 static bool startAudioFile(const char *filename) {
     stopAudio();
 

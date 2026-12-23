@@ -1,10 +1,13 @@
 #include <SPI.h>
 #include <LittleFS.h>
+#include <esp_system.h>
 
 #include "config.h"
 #include "audio.h"
 #include "game1.h"
+#include "game2.h"
 #include "game_mode.h"
+#include "resources.h"
 #include "rfid.h"
 
 // ============================================================
@@ -30,10 +33,14 @@ void onButtonReleased() {
     const bool isTraining = gameMode == GameMode::TRAINING;
     const char *modeName = isTraining ? "Training" : "Exam";
     const char *introFile = isTraining
-        ? "/voice/start_mode_1.mp3"
-        : "/voice/start_mode_2.mp3";
+        ? SOUND_START_MODE_1
+        : SOUND_START_MODE_2;
 
     Serial.printf("Game mode changed: %s\n", modeName);
+    stopAudioQueue();
+    if (!isTraining) {
+        startGame2();
+    }
     addPlayingFile(introFile);
 }
 
@@ -73,6 +80,7 @@ void setup() {
     buttonLastReading = digitalRead(BUTTON_PIN);
     buttonStableState = buttonLastReading;
     buttonLastChangeTime = millis();
+    randomSeed(esp_random());
 
     // RFID — SPI с кастомными пинами (не пины по умолчанию 18/19/23).
     SPI.begin(SPI_SCK, SPI_MISO, SPI_MOSI, SS_PIN);
@@ -92,8 +100,8 @@ void setup() {
 
     // По умолчанию запускаемся в режиме обучения.
     Serial.println("Game mode: Training");
-    addPlayingFile("/sounds/start.mp3");
-    addPlayingFile("/voice/start_mode_1.mp3");
+    addPlayingFile(SOUND_STARTUP);
+    addPlayingFile(SOUND_START_MODE_1);
 
     systemReady = true;
 
@@ -115,6 +123,8 @@ void loop() {
         updateAudio();
     } else if (gameMode == GameMode::TRAINING) {
         updateGame1();
+    } else if (gameMode == GameMode::EXAM) {
+        updateGame2();
     }
 
     delay(10);

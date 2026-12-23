@@ -28,5 +28,8 @@ bool addPlayingFile(const char *fileName);
 // Остановка текущего воспроизведения.
 void stopAudio();
 
+// Останавливает текущий звук и удаляет все ожидающие файлы из очереди.
+void stopAudioQueue();
+
 // Обновление состояния декодера: обработка окончания трека, watchdog.
 void updateAudio();
