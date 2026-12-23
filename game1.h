@@ -13,9 +13,16 @@ struct TagMapping {
 };
 
 static const TagMapping TAG_MAPPINGS[] = {
-    {UID_TAG_1, sizeof(UID_TAG_1), TAG_1_SOUND},
-    {UID_TAG_2, sizeof(UID_TAG_2), TAG_2_SOUND},
-    {UID_TAG_3, sizeof(UID_TAG_3), TAG_3_SOUND}
+    {UID_TAG_NUM_1, sizeof(UID_TAG_NUM_1), SOUND_NUM_1},
+    {UID_TAG_NUM_2, sizeof(UID_TAG_NUM_2), SOUND_NUM_2},
+    {UID_TAG_NUM_3, sizeof(UID_TAG_NUM_3), SOUND_NUM_3},
+    {UID_TAG_NUM_4, sizeof(UID_TAG_NUM_4), SOUND_NUM_4},
+    {UID_TAG_NUM_5, sizeof(UID_TAG_NUM_5), SOUND_NUM_5},
+    {UID_TAG_NUM_6, sizeof(UID_TAG_NUM_6), SOUND_NUM_6},
+    {UID_TAG_NUM_7, sizeof(UID_TAG_NUM_7), SOUND_NUM_7},
+    {UID_TAG_NUM_8, sizeof(UID_TAG_NUM_8), SOUND_NUM_8},
+    {UID_TAG_NUM_9, sizeof(UID_TAG_NUM_9), SOUND_NUM_9},
+    {UID_TAG_NUM_10, sizeof(UID_TAG_NUM_10), SOUND_NUM_10}
 };
 
 static const size_t TAG_MAPPINGS_COUNT =
