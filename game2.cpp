@@ -54,17 +54,20 @@ static const Game2Question GAME2_QUESTIONS[] = {
 
 static constexpr size_t GAME2_QUESTION_COUNT =
     sizeof(GAME2_QUESTIONS) / sizeof(GAME2_QUESTIONS[0]);
+static constexpr uint8_t MAX_QUESTION_REPEATS = 2;
 
 enum class Game2State : uint8_t {
     NEED_QUESTION,
     PLAYING_QUESTION,
     WAITING_FOR_ANSWER,
-    PLAYING_FEEDBACK
+    PLAYING_FEEDBACK,
+    PLAYING_REPEATED_QUESTION
 };
 
 static Game2State state = Game2State::NEED_QUESTION;
 static const Game2Question *currentQuestion = nullptr;
 static size_t previousQuestionIndex = GAME2_QUESTION_COUNT;
+static uint8_t wrongAnswerCount = 0;
 
 static bool isCorrectAnswer(const MFRC522::Uid &uid) {
     if (currentQuestion == nullptr) {
@@ -99,6 +102,7 @@ static void queueRandomQuestion() {
 
     previousQuestionIndex = questionIndex;
     currentQuestion = &GAME2_QUESTIONS[questionIndex];
+    wrongAnswerCount = 0;
 
     Serial.printf("Game 2: playing question %u\n",
                   static_cast<unsigned>(questionIndex + 1));
@@ -147,13 +151,42 @@ void updateGame2() {
 
             const bool correct = isCorrectAnswer(uid);
             finishRFIDTag();
-            addPlayingFile(correct ? SOUND_RIGHT_ANSWER : SOUND_WRONG_ANSWER);
-            state = Game2State::PLAYING_FEEDBACK;
+
+            if (correct) {
+                Serial.println("Game 2: correct answer");
+                addPlayingFile(SOUND_RIGHT_ANSWER);
+                state = Game2State::PLAYING_FEEDBACK;
+                return;
+            }
+
+            wrongAnswerCount++;
+            Serial.printf("Game 2: wrong answer (%u/%u)\n",
+                          static_cast<unsigned>(wrongAnswerCount),
+                          static_cast<unsigned>(MAX_QUESTION_REPEATS));
+            addPlayingFile(SOUND_WRONG_ANSWER);
+
+            if (wrongAnswerCount <= MAX_QUESTION_REPEATS) {
+                addPlayingFile(SOUND_REPEAT_QUESTION);
+                for (size_t i = 0;
+                     i < GAME2_MAX_QUESTION_SOUNDS &&
+                     currentQuestion->soundFiles[i] != nullptr;
+                     i++) {
+                    addPlayingFile(currentQuestion->soundFiles[i]);
+                }
+                state = Game2State::PLAYING_REPEATED_QUESTION;
+            } else {
+                state = Game2State::PLAYING_FEEDBACK;
+            }
             return;
         }
 
         case Game2State::PLAYING_FEEDBACK:
             state = Game2State::NEED_QUESTION;
+            return;
+
+        case Game2State::PLAYING_REPEATED_QUESTION:
+            state = Game2State::WAITING_FOR_ANSWER;
+            Serial.println("Game 2: waiting for RFID answer again");
             return;
     }
 }

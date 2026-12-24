@@ -26,7 +26,7 @@
 // Настройки
 // ============================================================
 
-constexpr float AUDIO_GAIN        = 1.0f; // Максимальный уровень без цифрового усиления.
+constexpr float AUDIO_GAIN        = 0.9f; // от 0 до 1
 constexpr unsigned long BUTTON_DEBOUNCE_MS = 30;
 constexpr unsigned long RFID_DEBOUNCE_MS  = 1000;
 constexpr unsigned long MP3_WATCHDOG_MS   = 60000; // 60 сек
