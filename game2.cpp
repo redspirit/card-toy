@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "audio.h"
+#include "leds.h"
 #include "resources.h"
 #include "rfid.h"
 
@@ -154,12 +155,14 @@ void updateGame2() {
 
             if (correct) {
                 Serial.println("Game 2: correct answer");
+                flashGreenLed();
                 addPlayingFile(SOUND_RIGHT_ANSWER);
                 state = Game2State::PLAYING_FEEDBACK;
                 return;
             }
 
             wrongAnswerCount++;
+            flashRedLed();
             Serial.printf("Game 2: wrong answer (%u/%u)\n",
                           static_cast<unsigned>(wrongAnswerCount),
                           static_cast<unsigned>(MAX_QUESTION_REPEATS));

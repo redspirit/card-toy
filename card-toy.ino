@@ -7,6 +7,7 @@
 #include "game1.h"
 #include "game2.h"
 #include "game_mode.h"
+#include "leds.h"
 #include "resources.h"
 #include "rfid.h"
 
@@ -77,6 +78,7 @@ void setup() {
     Serial.println("================================");
 
     pinMode(BUTTON_PIN, INPUT_PULLUP);
+    initLeds();
     buttonLastReading = digitalRead(BUTTON_PIN);
     buttonStableState = buttonLastReading;
     buttonLastChangeTime = millis();
@@ -114,6 +116,7 @@ void setup() {
 
 void loop() {
     handleButton();
+    updateLeds();
 
     if (!systemReady) {
         return;

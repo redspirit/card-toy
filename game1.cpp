@@ -4,6 +4,7 @@
 
 #include "audio.h"
 #include "config.h"
+#include "leds.h"
 #include "rfid.h"
 
 static const TagMapping *findTagMapping(const uint8_t *uid, size_t uidSize) {
@@ -31,6 +32,8 @@ void updateGame1() {
     if (!readRFIDTag(uid)) {
         return;
     }
+
+    flashOrangeLed();
 
     Serial.println();
     Serial.println("========== RFID CARD ==========");
