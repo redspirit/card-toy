@@ -156,6 +156,7 @@ void updateGame2() {
             if (correct) {
                 Serial.println("Game 2: correct answer");
                 flashGreenLed();
+                addPlayingFile(SOUND_YES);
                 addPlayingFile(SOUND_RIGHT_ANSWER);
                 state = Game2State::PLAYING_FEEDBACK;
                 return;
@@ -166,6 +167,7 @@ void updateGame2() {
             Serial.printf("Game 2: wrong answer (%u/%u)\n",
                           static_cast<unsigned>(wrongAnswerCount),
                           static_cast<unsigned>(MAX_QUESTION_REPEATS));
+            addPlayingFile(SOUND_NO);
             addPlayingFile(SOUND_WRONG_ANSWER);
 
             if (wrongAnswerCount <= MAX_QUESTION_REPEATS) {

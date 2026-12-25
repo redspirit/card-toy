@@ -6,6 +6,7 @@
 #include "audio.h"
 #include "game1.h"
 #include "game2.h"
+#include "game3.h"
 #include "game_mode.h"
 #include "leds.h"
 #include "resources.h"
@@ -27,20 +28,36 @@ void onButtonReleased() {
         return;
     }
 
-    gameMode = (gameMode == GameMode::TRAINING)
-        ? GameMode::EXAM
-        : GameMode::TRAINING;
+    switch (gameMode) {
+        case GameMode::TRAINING:
+            gameMode = GameMode::EXAM_NUMBERS;
+            break;
+        case GameMode::EXAM_NUMBERS:
+            gameMode = GameMode::EXAM_THINGS;
+            break;
+        case GameMode::EXAM_THINGS:
+            gameMode = GameMode::TRAINING;
+            break;
+    }
 
     const bool isTraining = gameMode == GameMode::TRAINING;
-    const char *modeName = isTraining ? "Training" : "Exam";
-    const char *introFile = isTraining
-        ? SOUND_START_MODE_1
-        : SOUND_START_MODE_2;
+    const char *modeName = "Training";
+    const char *introFile = SOUND_START_MODE_1;
+
+    if (gameMode == GameMode::EXAM_NUMBERS) {
+        modeName = "Exam numbers";
+        introFile = SOUND_START_MODE_2;
+    } else if (gameMode == GameMode::EXAM_THINGS) {
+        modeName = "Exam things";
+        introFile = SOUND_START_MODE_3;
+    }
 
     Serial.printf("Game mode changed: %s\n", modeName);
     stopAudioQueue();
-    if (!isTraining) {
+    if (gameMode == GameMode::EXAM_NUMBERS) {
         startGame2();
+    } else if (gameMode == GameMode::EXAM_THINGS) {
+        startGame3();
     }
     addPlayingFile(introFile);
 }
@@ -126,8 +143,10 @@ void loop() {
         updateAudio();
     } else if (gameMode == GameMode::TRAINING) {
         updateGame1();
-    } else if (gameMode == GameMode::EXAM) {
+    } else if (gameMode == GameMode::EXAM_NUMBERS) {
         updateGame2();
+    } else if (gameMode == GameMode::EXAM_THINGS) {
+        updateGame3();
     }
 
     delay(10);

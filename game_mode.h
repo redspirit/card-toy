@@ -4,7 +4,8 @@
 
 enum class GameMode : uint8_t {
     TRAINING,
-    EXAM
+    EXAM_NUMBERS,
+    EXAM_THINGS
 };
 
 extern GameMode gameMode;

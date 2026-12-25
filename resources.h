@@ -128,11 +128,14 @@ const char SOUND_DUCK[] = "/items/duck.mp3";
 const char SOUND_SHOW_ME[] = "/voice/show.mp3";
 const char SOUND_START_MODE_1[] = "/voice/start_mode_1.mp3";
 const char SOUND_START_MODE_2[] = "/voice/start_mode_2.mp3";
-const char SOUND_RIGHT_ANSWER[] = "/voice/right_answer_mix.mp3";
-const char SOUND_WRONG_ANSWER[] = "/voice/wrong_answer_mix.mp3";
+const char SOUND_START_MODE_3[] = "/voice/start_mode_3.mp3";
+const char SOUND_RIGHT_ANSWER[] = "/voice/right_answer.mp3";
+const char SOUND_WRONG_ANSWER[] = "/voice/wrong_answer.mp3";
 const char SOUND_REPEAT_QUESTION[] = "/voice/repeat_question.mp3";
 
 // Звуки
 const char SOUND_STARTUP[] = "/sounds/start.mp3";
-const char UNKNOWN_SOUND[] = "/sounds/unknown.mp3";
+const char UNKNOWN_SOUND[] = "/sounds/unknown.mp3"; 
+const char SOUND_YES[] = "/sounds/uey-minion.mp3";
+const char SOUND_NO[] = "/sounds/wrong-way.mp3";
 
