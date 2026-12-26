@@ -33,7 +33,6 @@ static volatile bool bleConnectRequested = false;
 static volatile bool bleConnected = false;
 static unsigned long nextBLEScanTime = 0;
 static unsigned long lastBLEStatusLogTime = 0;
-static uint32_t bleAdvertisementsSeen = 0;
 
 static void onTagPacket(
     NimBLERemoteCharacteristic *characteristic,
@@ -108,19 +107,6 @@ class TagScanCallbacks : public NimBLEScanCallbacks {
     void onResult(const NimBLEAdvertisedDevice *device) override {
         const bool advertisesTagService =
             device->isAdvertisingService(NimBLEUUID(TAG_SERVICE_UUID));
-        Serial.printf("BLE advertisement #%lu: name='%s', address=%s, RSSI=%d, services=%u, target-service=%s\n",
-                      static_cast<unsigned long>(++bleAdvertisementsSeen),
-                      device->haveName() ? device->getName().c_str() : "<no name>",
-                      device->getAddress().toString().c_str(),
-                      device->getRSSI(),
-                      static_cast<unsigned>(device->getServiceUUIDCount()),
-                      advertisesTagService ? "yes" : "no");
-        for (uint8_t i = 0; i < device->getServiceUUIDCount(); i++) {
-            Serial.printf("  advertised service[%u]=%s\n",
-                          static_cast<unsigned>(i),
-                          device->getServiceUUID(i).toString().c_str());
-        }
-
         if (!advertisesTagService) {
             return;
         }
@@ -134,9 +120,8 @@ class TagScanCallbacks : public NimBLEScanCallbacks {
     }
 
     void onScanEnd(const NimBLEScanResults &results, int reason) override {
-        Serial.printf("BLE scan ended: reason=%d, unique devices=%d, total advertisements=%lu\n",
-                      reason, results.getCount(),
-                      static_cast<unsigned long>(bleAdvertisementsSeen));
+        (void)results;
+        (void)reason;
         if (!bleConnected && !bleConnectRequested) {
             nextBLEScanTime = millis() + 500;
         }
@@ -262,7 +247,6 @@ void initTagBluetooth() {
     scan->setWindow(100);
     nextBLEScanTime = 0;
     lastBLEStatusLogTime = millis();
-    bleAdvertisementsSeen = 0;
     Serial.printf("NimBLE-Arduino version: %s\n", NimBLEDevice::getVersion());
     Serial.printf("BLE tag client initialized; service=%s, characteristic=%s\n",
                   TAG_SERVICE_UUID, TAG_CHARACTERISTIC_UUID);
