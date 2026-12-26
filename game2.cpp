@@ -1,6 +1,5 @@
 #include "game2.h"
 
-#include <MFRC522.h>
 #include <string.h>
 
 #include "audio.h"
@@ -70,7 +69,7 @@ static const Game2Question *currentQuestion = nullptr;
 static size_t previousQuestionIndex = GAME2_QUESTION_COUNT;
 static uint8_t wrongAnswerCount = 0;
 
-static bool isCorrectAnswer(const MFRC522::Uid &uid) {
+static bool isCorrectAnswer(const TagUID &uid) {
     if (currentQuestion == nullptr) {
         return false;
     }
@@ -141,18 +140,16 @@ void updateGame2() {
             return;
 
         case Game2State::WAITING_FOR_ANSWER: {
-            MFRC522::Uid uid;
-            if (!readRFIDTag(uid)) {
+            TagUID uid;
+            if (!readTagUID(uid)) {
                 return;
             }
 
             Serial.print("Game 2 answer UID: ");
-            printRFIDUid(uid);
+            printTagUID(uid);
             Serial.println();
 
             const bool correct = isCorrectAnswer(uid);
-            finishRFIDTag();
-
             if (correct) {
                 Serial.println("Game 2: correct answer");
                 flashGreenLed();

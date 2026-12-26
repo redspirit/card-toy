@@ -104,6 +104,7 @@ void setup() {
     // RFID — SPI с кастомными пинами (не пины по умолчанию 18/19/23).
     SPI.begin(SPI_SCK, SPI_MISO, SPI_MOSI, SS_PIN);
     initRFID();
+    initTagBluetooth();
 
     // LittleFS
     if (!LittleFS.begin(false)) {
@@ -134,6 +135,7 @@ void setup() {
 void loop() {
     handleButton();
     updateLeds();
+    updateTagBluetooth();
 
     if (!systemReady) {
         return;

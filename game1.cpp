@@ -28,8 +28,8 @@ void updateGame1() {
         return;
     }
 
-    MFRC522::Uid uid;
-    if (!readRFIDTag(uid)) {
+    TagUID uid;
+    if (!readTagUID(uid)) {
         return;
     }
 
@@ -38,14 +38,11 @@ void updateGame1() {
     Serial.println();
     Serial.println("========== RFID CARD ==========");
     Serial.print("UID: ");
-    printRFIDUid(uid);
+    printTagUID(uid);
     Serial.println();
     Serial.printf("UID size: %u bytes\n", uid.size);
 
     const TagMapping *mapping = findTagMapping(uid.uidByte, uid.size);
-
-    // Завершаем обмен с картой до запуска аудио.
-    finishRFIDTag();
 
     if (mapping != nullptr) {
         Serial.println("Known tag detected");
